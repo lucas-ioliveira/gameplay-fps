@@ -7,7 +7,7 @@
   <title>{% block title %}Gunfight Lab{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}" />
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <header class="topbar">
     <a href="{% url 'dashboard:index' %}" class="brand">
       <span class="badge-dot"></span>

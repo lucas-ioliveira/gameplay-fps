@@ -1,10 +1,12 @@
 {% extends 'base.html' %}
 {% block title %}Login — Gunfight Lab{% endblock %}
+{% block body_class %}auth-page{% endblock %}
 
 {% block content %}
-<div class="auth-wrap card">
-  <h2 style="margin-top:0;">Entrar no Gunfight Lab</h2>
-  <p class="muted">Cada jogador tem seu próprio painel CQB, setups e biblioteca de clipes no MinIO.</p>
+<div class="auth-wrap card auth-card">
+  <span class="auth-badge">🎯 Tactical FPS Analytics</span>
+  <h2 style="margin:0 0 6px;">Entrar no Gunfight Lab</h2>
+  <p class="muted" style="margin-top:0;">Analise suas trocações de Warzone &amp; BF6 Redsec com IA, audite seu setup e gerencie seus highlights.</p>
 
   <form method="post">
     {% csrf_token %}
@@ -19,11 +21,11 @@
       <label for="id_password">Senha</label>
       {{ form.password }}
     </div>
-    <button type="submit" class="btn primary" style="width:100%; justify-content:center;">Entrar</button>
+    <button type="submit" class="btn primary" style="width:100%; justify-content:center; padding:10px;">Entrar na Plataforma</button>
   </form>
 
-  <p class="muted" style="margin-top:14px; text-align:center;">
-    Ainda não tem conta? <a href="{% url 'accounts:register' %}">Criar conta</a>
+  <p class="muted" style="margin-top:16px; text-align:center;">
+    Ainda não tem conta? <a href="{% url 'accounts:register' %}">Criar conta gratuita</a>
   </p>
 </div>
 {% endblock %}

@@ -150,6 +150,64 @@ python manage.py importar_dados_locais --username seu_usuario
 
 <br>
 
+**Login**
+
+![Login](docs/img/login.png)
+
+<br>
+
+**Cadastre-se**
+
+![Cadastro](docs/img/cadastro.png)
+
+<br>
+
+**Dashboard CQB**
+
+<p>Ao realizar o login, o jogador visualiza seu Win Rate geral vs Curta Distância (CQB), ranking de causas raiz de derrota, foco único semanal e evolução por sessão.</p>
+
+![Dashboard CQB](docs/img/dashboard.png)
+
+<br>
+
+**Biblioteca de Trocações**
+
+<p>Lista paginada com filtros por jogo, sessão, distância, resultado e mídia, exibindo thumbnails de storyboard e status de análise da IA.</p>
+
+![Trocações](docs/img/trocacoes.png)
+
+<br>
+
+**Player de Clipe &amp; Análise com IA**
+
+<p>Reprodução direta do MinIO com câmera lenta (<code>0.25x</code>–<code>2x</code>), avanço frame a frame, storyboard de 8 frames e botão de análise automática via IA.</p>
+
+![Player de Clipe](docs/img/player_clipe.png)
+
+<br>
+
+**Highlights (Canal de Cortes — 16:9 e 9:16)**
+
+<p>Central dedicada às melhores jogadas com player embutido e download pronto em <code>16:9</code> (YouTube) e <code>9:16</code> vertical (Shorts, Reels e TikTok).</p>
+
+![Highlights](docs/img/highlights.png)
+
+<br>
+
+**Setups &amp; Auditoria com IA**
+
+<p>Cadastro de configurações por jogo (console, monitor, controle, FOV, sensibilidade e deadzones).</p>
+
+![Setups](docs/img/setups.png)
+
+<br>
+
+<p>Detalhes do setup com upload de prints das telas de configuração e auditoria automática por IA.</p>
+
+![Auditoria de Setup](docs/img/setup_auditoria.png)
+
+<br>
+
 <h2 id="architecture">🧩 Modelagem e Arquitetura</h2>
 
 ```mermaid

@@ -1,10 +1,12 @@
 {% extends 'base.html' %}
 {% block title %}Criar Conta — Gunfight Lab{% endblock %}
+{% block body_class %}auth-page{% endblock %}
 
 {% block content %}
-<div class="auth-wrap card">
-  <h2 style="margin-top:0;">Criar Conta</h2>
-  <p class="muted">Crie seu login para registrar sessões, analisar trocações e salvar seus highlights.</p>
+<div class="auth-wrap card auth-card">
+  <span class="auth-badge">🎯 Tactical FPS Analytics</span>
+  <h2 style="margin:0 0 6px;">Criar Conta</h2>
+  <p class="muted" style="margin-top:0;">Monte seu perfil, envie clipes e prints de setup e evolua suas trocações em curta distância.</p>
 
   <form method="post">
     {% csrf_token %}
@@ -17,10 +19,10 @@
         {% endif %}
       </div>
     {% endfor %}
-    <button type="submit" class="btn primary" style="width:100%; justify-content:center;">Criar Conta</button>
+    <button type="submit" class="btn primary" style="width:100%; justify-content:center; padding:10px;">Criar Conta</button>
   </form>
 
-  <p class="muted" style="margin-top:14px; text-align:center;">
+  <p class="muted" style="margin-top:16px; text-align:center;">
     Já tem conta? <a href="{% url 'accounts:login' %}">Fazer login</a>
   </p>
 </div>
