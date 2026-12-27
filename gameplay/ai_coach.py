@@ -3,6 +3,7 @@ Motor de IA Pluggável do Gunfight Lab (Gemini API via Google AI Studio ou Ollam
 Usa apenas `requests` (zero SDK pesado extra) e suporta análise multimodal (texto + imagens).
 """
 import base64
+import io
 import json
 import re
 from typing import Any
@@ -10,6 +11,7 @@ from typing import Any
 import requests
 from django.conf import settings
 from django.utils import timezone
+from PIL import Image
 
 
 VALID_RESULTS = {'derrota', 'vitoria', 'troca'}
@@ -34,12 +36,25 @@ def get_active_provider() -> str:
     return provider
 
 
-def _read_field_as_b64(file_field) -> tuple[str, str]:
+def _read_field_as_b64(file_field, max_width: int = 1024) -> tuple[str, str]:
+    """Lê a imagem e redimensiona para max_width em JPEG leve (acelera 5-10x modelos de visão em CPU)."""
     with file_field.open('rb') as fp:
         raw = fp.read()
-    name = (file_field.name or '').lower()
-    mime = 'image/png' if name.endswith('.png') else 'image/jpeg'
-    return base64.b64encode(raw).decode('ascii'), mime
+    try:
+        img = Image.open(io.BytesIO(raw))
+        if img.mode not in ('RGB', 'L'):
+            img = img.convert('RGB')
+        w, h = img.size
+        if w > max_width:
+            new_h = max(1, int(h * (max_width / w)))
+            img = img.resize((max_width, new_h), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format='JPEG', quality=82, optimize=True)
+        return base64.b64encode(buf.getvalue()).decode('ascii'), 'image/jpeg'
+    except Exception:
+        name = (file_field.name or '').lower()
+        mime = 'image/png' if name.endswith('.png') else 'image/jpeg'
+        return base64.b64encode(raw).decode('ascii'), mime
 
 
 def _call_gemini(prompt: str, images: list[tuple[str, str]], expect_json: bool = False) -> str:
@@ -80,6 +95,10 @@ def _call_ollama(prompt: str, images: list[tuple[str, str]], expect_json: bool =
         'model': model,
         'messages': [msg],
         'stream': False,
+        'options': {
+            'num_predict': 450,
+            'temperature': 0.2,
+        },
     }
     if expect_json:
         payload['format'] = 'json'
