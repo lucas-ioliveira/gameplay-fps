@@ -15,6 +15,13 @@
         {% if field.errors %}<small style="color:var(--danger);">{{ field.errors|striptags }}</small>{% endif %}
       </div>
     {% endfor %}
+    <div class="field" style="display:flex; align-items:center; gap:8px;">
+      <input type="checkbox" name="auto_ai" value="1" id="auto_ai" checked />
+      <label for="auto_ai" style="margin:0; color:var(--text);">
+        🤖 Analisar automaticamente com IA (<strong>{{ ai_provider|upper }}</strong>) após o upload
+      </label>
+    </div>
+
     <div class="flex-gap">
       <button type="submit" class="btn primary">🚀 Enviar e Salvar</button>
       <a href="{% url 'gameplay:clip_list' %}" class="btn">Cancelar</a>

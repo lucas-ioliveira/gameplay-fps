@@ -3,8 +3,19 @@
 
 {% block content %}
 <div class="flex-between" style="margin-bottom:14px;">
-  <h2 style="margin:0;">Biblioteca de Trocações</h2>
-  <a href="{% url 'gameplay:clip_upload' %}" class="btn primary">⬆️ Novo Clipe / Upload</a>
+  <div>
+    <h2 style="margin:0;">Biblioteca de Trocações</h2>
+    <small class="muted">Motor de IA ativo: <strong>{{ ai_provider|upper }}</strong></small>
+  </div>
+  <div class="flex-gap">
+    {% if pending_count %}
+      <form method="post" action="{% url 'gameplay:clips_analyze_pending' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="btn warn">🤖 Analisar Pendentes com IA ({{ pending_count }})</button>
+      </form>
+    {% endif %}
+    <a href="{% url 'gameplay:clip_upload' %}" class="btn primary">⬆️ Novo Clipe / Upload</a>
+  </div>
 </div>
 
 <form method="get" class="card filter-bar">
@@ -59,7 +70,7 @@
     <div class="card" style="margin-bottom:0; display:flex; flex-direction:column;">
       {% if clip.storyboard_image %}
         <a href="{% url 'gameplay:clip_detail' clip.pk %}">
-          <img src="{{ clip.storyboard_image.url }}" alt="Storyboard {{ clip.external_id }}" class="thumb" loading="lazy" />
+          <img src="{% url 'gameplay:clip_media' clip.pk 'storyboard' %}" alt="Storyboard {{ clip.external_id }}" class="thumb" loading="lazy" />
         </a>
       {% endif %}
 

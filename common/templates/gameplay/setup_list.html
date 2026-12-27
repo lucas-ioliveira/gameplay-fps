@@ -21,7 +21,13 @@
         <li><strong>Curva:</strong> {{ s.response_curve }}</li>
         <li><strong>Deadzones:</strong> {{ s.deadzones }}</li>
       </ul>
-      {% if s.notes %}<p class="muted" style="margin:0;">{{ s.notes }}</p>{% endif %}
+      {% if s.notes %}<p class="muted" style="margin:0 0 10px;">{{ s.notes }}</p>{% endif %}
+      <div class="flex-between" style="margin-top:10px;">
+        <small class="muted">
+          {% if s.ai_audited_at %}✅ Auditado pela IA em {{ s.ai_audited_at|date:"d/m H:i" }}{% else %}⏳ Sem auditoria da IA ainda{% endif %}
+        </small>
+        <a href="{% url 'gameplay:setup_detail' s.pk %}" class="btn sm primary">🔎 Abrir / Auditar com IA</a>
+      </div>
     </div>
   {% empty %}
     <div class="card"><p class="muted">Nenhum setup cadastrado ainda.</p></div>

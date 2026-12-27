@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Setup {{ setup.game.name }} — Gunfight Lab{% endblock %}
+
+{% block content %}
+<div class="flex-between" style="margin-bottom:14px;">
+  <div>
+    <h2 style="margin:0;">🎮 {{ setup.game.name }} — {{ setup.title }}</h2>
+    <small class="muted">Motor de IA ativo: <strong>{{ ai_provider|upper }}</strong> · Anexe prints das suas configs para auditoria completa.</small>
+  </div>
+  <div class="flex-gap">
+    <form method="post" action="{% url 'gameplay:setup_audit_ai' setup.pk %}" style="margin:0;">
+      {% csrf_token %}
+      <button type="submit" class="btn accent">🤖 Auditar Setup com IA ({{ ai_provider|upper }})</button>
+    </form>
+    <a href="{% url 'gameplay:setup_list' %}" class="btn sm">← Voltar</a>
+  </div>
+</div>
+
+{% if setup.ai_audit %}
+  <div class="card" style="border-color: rgba(63, 185, 80, 0.55); background: rgba(63, 185, 80, 0.06);">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h3 style="margin:0; color: var(--accent);">🤖 Diagnóstico da IA</h3>
+      {% if setup.ai_audited_at %}
+        <small class="muted">Atualizado em {{ setup.ai_audited_at|date:"d/m/Y H:i" }}</small>
+      {% endif %}
+    </div>
+    <div style="white-space: pre-line; font-size: 0.9rem;">{{ setup.ai_audit }}</div>
+  </div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card">
+    <h3 style="margin-top:0;">⚙️ Configurações Cadastradas</h3>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn primary">💾 Salvar Alterações</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">📸 Prints das Configurações ({{ screenshots|length }})</h3>
+    <p class="muted">Envie fotos/prints das telas de Controle, Sensibilidade, Deadzones e Vídeo — a IA lê tudo junto na auditoria.</p>
+
+    <form method="post" enctype="multipart/form-data" style="margin-bottom:16px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="upload_prints" />
+      <div class="field">
+        <label for="id_label">Etiqueta (opcional)</label>
+        <input type="text" name="label" id="id_label" placeholder="Ex: Controle / Deadzones / Vídeo" />
+      </div>
+      <div class="field">
+        <label for="id_shots">Selecionar imagens</label>
+        <input type="file" name="screenshots" id="id_shots" accept="image/*" multiple required />
+      </div>
+      <button type="submit" class="btn primary sm">⬆️ Enviar Prints para o Storage</button>
+    </form>
+
+    <div class="grid-2" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));">
+      {% for shot in screenshots %}
+        <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px;">
+          <a href="{% url 'gameplay:setup_screenshot_media' shot.pk %}" target="_blank">
+            <img src="{% url 'gameplay:setup_screenshot_media' shot.pk %}" alt="{{ shot.label }}" class="thumb" loading="lazy" />
+          </a>
+          <div class="flex-between">
+            <small class="muted">{{ shot.label|truncatechars:22 }}</small>
+            <form method="post" action="{% url 'gameplay:setup_screenshot_delete' shot.pk %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn danger sm">✕</button>
+            </form>
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted">Nenhum print enviado ainda.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

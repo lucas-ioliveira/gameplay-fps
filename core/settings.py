@@ -170,3 +170,10 @@ JAZZMIN_SETTINGS = {
     },
     'show_ui_builder': False,
 }
+
+# Motor de IA (Coach de Gameplay & Auditoria de Setup)
+AI_PROVIDER = os.getenv('AI_PROVIDER', 'ollama').strip().lower()
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash').strip()
+OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://172.21.0.1:11434').rstrip('/')
+OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'qwen3.5:9b').strip()

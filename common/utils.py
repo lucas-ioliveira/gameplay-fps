@@ -24,3 +24,17 @@ def clip_storyboard_upload_path(instance, filename: str) -> str:
     _, ext = os.path.splitext(filename)
     code = getattr(instance, 'external_id', None) or 'sb'
     return f"users/{_safe_username(instance)}/storyboards/{code}{ext.lower() or '.jpg'}"
+
+
+def setup_screenshot_upload_path(instance, filename: str) -> str:
+    _, ext = os.path.splitext(filename)
+    setup = getattr(instance, 'setup', None)
+    user = getattr(setup, 'user', None)
+    uname = (
+        ''.join(c if c.isalnum() or c in ('-', '_') else '_' for c in user.username.lower())
+        if user and getattr(user, 'username', None)
+        else 'shared'
+    )
+    setup_id = getattr(setup, 'id', 'new')
+    safe_base = ''.join(c if c.isalnum() or c in ('-', '_') else '_' for c in os.path.splitext(filename)[0])[:40]
+    return f"users/{uname}/setups/{setup_id}/{safe_base or 'print'}{ext.lower() or '.jpg'}"

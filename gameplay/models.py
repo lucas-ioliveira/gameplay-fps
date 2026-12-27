@@ -7,6 +7,7 @@ from common.utils import (
     clip_storyboard_upload_path,
     clip_vertical_upload_path,
     clip_video_upload_path,
+    setup_screenshot_upload_path,
 )
 
 
@@ -40,6 +41,8 @@ class SetupProfile(Base):
     response_curve = models.CharField(max_length=60, blank=True, verbose_name='Curva de Resposta')
     deadzones = models.CharField(max_length=120, blank=True, verbose_name='Deadzones (App / Jogo)')
     notes = models.TextField(blank=True, verbose_name='Observações & Auditoria')
+    ai_audit = models.TextField(blank=True, verbose_name='Diagnóstico da IA')
+    ai_audited_at = models.DateTimeField(null=True, blank=True, verbose_name='Auditado pela IA em')
 
     class Meta:
         ordering = ['-updated_at']
@@ -48,6 +51,22 @@ class SetupProfile(Base):
 
     def __str__(self):
         return f'{self.user.username} · {self.game.name} ({self.title})'
+
+
+class SetupScreenshot(Base):
+    setup = models.ForeignKey(
+        SetupProfile, on_delete=models.CASCADE, related_name='screenshots', verbose_name='Setup'
+    )
+    label = models.CharField(max_length=100, blank=True, verbose_name='Descrição (ex: Controle, Vídeo, Mira)')
+    image = models.ImageField(upload_to=setup_screenshot_upload_path, verbose_name='Print da Configuração')
+
+    class Meta:
+        ordering = ['created_at']
+        verbose_name = 'Print de Setup'
+        verbose_name_plural = 'Prints de Setup'
+
+    def __str__(self):
+        return f'Print #{self.pk} — {self.setup.title}'
 
 
 class Session(Base):

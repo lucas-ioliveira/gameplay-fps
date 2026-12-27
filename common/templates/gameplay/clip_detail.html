@@ -13,7 +13,7 @@
 <div class="grid-2">
   <div class="card">
     {% if clip.video_file %}
-      <video id="clipPlayer" class="video-player" controls preload="metadata" src="{{ clip.video_file.url }}"></video>
+      <video id="clipPlayer" class="video-player" controls preload="metadata" src="{% url 'gameplay:clip_media' clip.pk 'video' %}"></video>
       <div class="flex-gap" style="margin-top:10px;">
         <span class="muted">Velocidade:</span>
         <button type="button" class="btn sm speed-btn" data-speed="0.25">0.25x</button>
@@ -24,7 +24,7 @@
         <button type="button" id="nextFrame" class="btn sm">Frame ▶</button>
       </div>
     {% elif clip.storyboard_image %}
-      <img src="{{ clip.storyboard_image.url }}" alt="Storyboard" class="thumb" />
+      <img src="{% url 'gameplay:clip_media' clip.pk 'storyboard' %}" alt="Storyboard" class="thumb" />
       <p class="muted">Ainda sem vídeo MP4 no storage — você pode enviar o clipe no formulário ao lado.</p>
     {% else %}
       <p class="muted">Sem vídeo ou storyboard anexado ainda.</p>
@@ -32,12 +32,20 @@
 
     {% if clip.storyboard_image and clip.video_file %}
       <h4 style="margin:16px 0 8px;">Storyboard (8 frames)</h4>
-      <img src="{{ clip.storyboard_image.url }}" alt="Storyboard" class="thumb" />
+      <img src="{% url 'gameplay:clip_media' clip.pk 'storyboard' %}" alt="Storyboard" class="thumb" />
     {% endif %}
   </div>
 
   <div class="card">
-    <h3 style="margin-top:0;">Classificação &amp; Notas</h3>
+    <div class="flex-between" style="margin-bottom:12px;">
+      <h3 style="margin:0;">Classificação &amp; Notas</h3>
+      {% if clip.storyboard_image or clip.video_file %}
+        <form method="post" action="{% url 'gameplay:clip_analyze_ai' clip.pk %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn accent sm">🤖 Analisar com IA ({{ ai_provider|upper }})</button>
+        </form>
+      {% endif %}
+    </div>
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       {% for field in form %}

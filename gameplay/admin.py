@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Game, GunfightClip, Session, SetupProfile
+from .models import Game, GunfightClip, Session, SetupProfile, SetupScreenshot
 
 
 @admin.register(Game)
@@ -8,11 +8,17 @@ class GameAdmin(admin.ModelAdmin):
     prepopulated_fields = {'slug': ('name',)}
 
 
+class SetupScreenshotInline(admin.TabularInline):
+    model = SetupScreenshot
+    extra = 1
+
+
 @admin.register(SetupProfile)
 class SetupProfileAdmin(admin.ModelAdmin):
-    list_display = ('title', 'user', 'game', 'platform', 'fov', 'sensitivity', 'updated_at')
+    list_display = ('title', 'user', 'game', 'platform', 'fov', 'sensitivity', 'ai_audited_at', 'updated_at')
     list_filter = ('game', 'user')
-    search_fields = ('title', 'controller', 'notes')
+    search_fields = ('title', 'controller', 'notes', 'ai_audit')
+    inlines = [SetupScreenshotInline]
 
 
 @admin.register(Session)
