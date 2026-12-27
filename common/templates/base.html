@@ -51,6 +51,47 @@
     {% block content %}{% endblock %}
   </main>
 
+  <div id="loadingOverlay" class="loading-overlay" aria-live="polite">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <h3 id="loadingTitle">Processando...</h3>
+      <p id="loadingMsg">Aguarde enquanto concluímos esta operação.</p>
+      <span id="loadingTimer" class="loading-timer">Tempo decorrido: 0s</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const overlay = document.getElementById('loadingOverlay');
+      const titleEl = document.getElementById('loadingTitle');
+      const msgEl = document.getElementById('loadingMsg');
+      const timerEl = document.getElementById('loadingTimer');
+      let intervalId = null;
+
+      function showLoading(title, msg) {
+        if (!overlay) return;
+        titleEl.textContent = title || 'Processando...';
+        msgEl.textContent = msg || 'Aguarde, isso pode levar alguns segundos.';
+        let secs = 0;
+        timerEl.textContent = 'Tempo decorrido: 0s';
+        overlay.classList.add('active');
+        clearInterval(intervalId);
+        intervalId = setInterval(() => {
+          secs += 1;
+          timerEl.textContent = `Tempo decorrido: ${secs}s`;
+        }, 1000);
+      }
+
+      document.querySelectorAll('form[data-loading]').forEach((form) => {
+        form.addEventListener('submit', () => {
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) btn.disabled = true;
+          showLoading(form.dataset.loadingTitle || form.dataset.loading, form.dataset.loadingMsg);
+        });
+      });
+    })();
+  </script>
+
   {% block extra_js %}{% endblock %}
 </body>
 </html>

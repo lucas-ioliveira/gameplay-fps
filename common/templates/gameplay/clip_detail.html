@@ -40,7 +40,9 @@
     <div class="flex-between" style="margin-bottom:12px;">
       <h3 style="margin:0;">Classificação &amp; Notas</h3>
       {% if clip.storyboard_image or clip.video_file %}
-        <form method="post" action="{% url 'gameplay:clip_analyze_ai' clip.pk %}" style="margin:0;">
+        <form method="post" action="{% url 'gameplay:clip_analyze_ai' clip.pk %}" style="margin:0;"
+              data-loading="🤖 Analisando Trocação com IA..."
+              data-loading-msg="Lendo os 8 frames do storyboard para classificar resultado, distância, causa raiz e dica de coach.">
           {% csrf_token %}
           <button type="submit" class="btn accent sm">🤖 Analisar com IA ({{ ai_provider|upper }})</button>
         </form>

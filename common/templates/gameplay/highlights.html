@@ -34,7 +34,9 @@
         {% if h.vertical_file %}
           <a href="{% url 'gameplay:clip_media' h.pk 'vertical' %}?download=1" class="btn sm accent">⬇ 9:16</a>
         {% elif h.video_file %}
-          <form method="post" action="{% url 'gameplay:generate_vertical' h.pk %}" style="margin:0;">
+          <form method="post" action="{% url 'gameplay:generate_vertical' h.pk %}" style="margin:0;"
+                data-loading="🎬 Gerando Highlight 9:16..."
+                data-loading-msg="Convertendo vídeo para 1080×1920 vertical via FFmpeg e salvando no MinIO.">
             {% csrf_token %}
             <input type="hidden" name="estilo" value="blur" />
             <button type="submit" class="btn sm warn">🎬 Gerar 9:16</button>

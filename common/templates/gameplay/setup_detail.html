@@ -8,7 +8,9 @@
     <small class="muted">Motor de IA ativo: <strong>{{ ai_provider|upper }}</strong> · Anexe prints das suas configs para auditoria completa.</small>
   </div>
   <div class="flex-gap">
-    <form method="post" action="{% url 'gameplay:setup_audit_ai' setup.pk %}" style="margin:0;">
+    <form method="post" action="{% url 'gameplay:setup_audit_ai' setup.pk %}" style="margin:0;"
+          data-loading="🤖 Auditando Setup com IA..."
+          data-loading-msg="Analisando suas configurações e prints anexados. No Ollama em CPU pode levar 30–60 segundos.">
       {% csrf_token %}
       <button type="submit" class="btn accent">🤖 Auditar Setup com IA ({{ ai_provider|upper }})</button>
     </form>
@@ -47,7 +49,9 @@
     <h3 style="margin-top:0;">📸 Prints das Configurações ({{ screenshots|length }})</h3>
     <p class="muted">Envie fotos/prints das telas de Controle, Sensibilidade, Deadzones e Vídeo — a IA lê tudo junto na auditoria.</p>
 
-    <form method="post" enctype="multipart/form-data" style="margin-bottom:16px;">
+    <form method="post" enctype="multipart/form-data" style="margin-bottom:16px;"
+          data-loading="⬆️ Enviando prints para o MinIO..."
+          data-loading-msg="Fazendo upload das imagens das suas configurações.">
       {% csrf_token %}
       <input type="hidden" name="action" value="upload_prints" />
       <div class="field">

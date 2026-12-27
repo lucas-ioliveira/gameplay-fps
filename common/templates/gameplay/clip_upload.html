@@ -6,7 +6,9 @@
   <h2 style="margin-top:0;">⬆️ Enviar Novo Clipe para o Storage</h2>
   <p class="muted">O vídeo é salvo automaticamente no MinIO (ou media/ local) e o storyboard de 8 frames é gerado via ffmpeg.</p>
 
-  <form method="post" enctype="multipart/form-data">
+  <form method="post" enctype="multipart/form-data"
+        data-loading="⬆️ Enviando Clipe &amp; Processando..."
+        data-loading-msg="Salvando o vídeo no storage, gerando storyboard via FFmpeg e rodando a IA (se marcada).">
     {% csrf_token %}
     {% for field in form %}
       <div class="field">
