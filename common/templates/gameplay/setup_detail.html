@@ -26,7 +26,8 @@
         <small class="muted">Atualizado em {{ setup.ai_audited_at|date:"d/m/Y H:i" }}</small>
       {% endif %}
     </div>
-    <div style="white-space: pre-line; font-size: 0.9rem;">{{ setup.ai_audit }}</div>
+    <div id="aiAuditRendered" style="font-size: 0.92rem; line-height: 1.6;"></div>
+    <script id="aiAuditRaw" type="application/json">{{ setup.ai_audit|escapejs }}</script>
   </div>
 {% endif %}
 
@@ -85,4 +86,59 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const rawEl = document.getElementById('aiAuditRaw');
+    const outEl = document.getElementById('aiAuditRendered');
+    if (!rawEl || !outEl) return;
+
+    const rawText = "{{ setup.ai_audit|escapejs }}";
+    const esc = (s) => s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    const inline = (s) => esc(s)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/`(.+?)`/g, '<code style="background:var(--bg);padding:1px 5px;border-radius:4px;">$1</code>');
+
+    const lines = rawText.split(/\r?\n/);
+    let html = '';
+    let inUl = false;
+    let inOl = false;
+
+    const closeLists = () => {
+      if (inUl) { html += '</ul>'; inUl = false; }
+      if (inOl) { html += '</ol>'; inOl = false; }
+    };
+
+    for (const line of lines) {
+      const t = line.trim();
+      if (!t) { closeLists(); continue; }
+      if (/^---+$/.test(t)) { closeLists(); html += '<hr style="border:0;border-top:1px solid var(--border);margin:12px 0;">'; continue; }
+      if (t.startsWith('### ')) { closeLists(); html += `<h4 style="margin:14px 0 6px;color:var(--text);">${inline(t.slice(4))}</h4>`; continue; }
+      if (t.startsWith('## ')) { closeLists(); html += `<h3 style="margin:14px 0 6px;color:var(--text);">${inline(t.slice(3))}</h3>`; continue; }
+      if (/^[-*]\s+/.test(t)) {
+        if (inOl) { html += '</ol>'; inOl = false; }
+        if (!inUl) { html += '<ul style="margin:6px 0 10px;padding-left:20px;">'; inUl = true; }
+        html += `<li style="margin-bottom:4px;">${inline(t.replace(/^[-*]\s+/, ''))}</li>`;
+        continue;
+      }
+      if (/^\d+\.\s+/.test(t)) {
+        if (inUl) { html += '</ul>'; inUl = false; }
+        if (!inOl) { html += '<ol style="margin:6px 0 10px;padding-left:20px;">'; inOl = true; }
+        html += `<li style="margin-bottom:4px;">${inline(t.replace(/^\d+\.\s+/, ''))}</li>`;
+        continue;
+      }
+      closeLists();
+      html += `<p style="margin:6px 0;">${inline(t)}</p>`;
+    }
+    closeLists();
+    outEl.innerHTML = html;
+  })();
+</script>
 {% endblock %}

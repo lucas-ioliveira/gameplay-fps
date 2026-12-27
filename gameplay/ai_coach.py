@@ -212,6 +212,12 @@ def audit_setup_with_ai(setup) -> str:
     prompt = f"""Você é um coach especialista em FPS competitivo no controle ({setup.game.name}).
 Faça uma auditoria técnica clara, objetiva e em português (PT-BR) deste setup de jogador, com foco em desempenho em curta distância (CQB), nitidez visual e consistência de mira.
 
+Regras técnicas OBRIGATÓRIAS (não erre estes fundamentos de controle):
+- Deixar a zona morta em 0% no app do controle (ex: GameSir Nexus) e controlar a zona morta apenas dentro do jogo (2 a 5) é a PRÁTICA CORRETA e NÃO é conflito de software. Só alerte sobre "dupla zona morta" se AMBOS (app e jogo) estiverem acima de 0. Nunca recomende zerar ambos (0 no app + 0 no jogo), pois a folga mecânica natural da mola gera stick drift.
+- No Warzone/BF6 no controle, multiplicador de ADS zoom baixo entre 0.75 e 0.90 com curva Dinâmica é padrão competitivo de pro players — não recomende subir para 1.00 sem evidência de undershoot.
+- Movimento de câmera em 50%, profundidade de campo OFF, motion blur OFF e granulação 0.00 já são o padrão competitivo ideal.
+- Seja honesto: se o setup já estiver excelente, diga claramente que não precisa mexer na sensibilidade/deadzone e dê dicas práticas de treino.
+
 Dados informados pelo jogador:
 - Jogo: {setup.game.name}
 - Título: {setup.title}
@@ -226,10 +232,10 @@ Dados informados pelo jogador:
 - Observações do jogador: {setup.notes}
 - Prints anexados: {len(images)} imagem(ns) das configurações.
 
-Estruture sua resposta em 3 blocos curtos:
-1. O que já está excelente (não mexer)
-2. Pontos de atenção / ajustes recomendados (deadzones duplicadas, movimento de câmera, profundidade de campo, curva, ADS, etc.)
-3. Veredito prático para CQB (curta distância)."""
+Estruture sua resposta em 3 blocos curtos usando Markdown simples (###, **negrito**, listas):
+### 1. O que já está excelente (não mexer)
+### 2. Pontos de atenção / ajustes recomendados
+### 3. Veredito prático para CQB (curta distância)"""
 
     diagnosis = call_ai(prompt, images=images, expect_json=False).strip()
     setup.ai_audit = diagnosis
