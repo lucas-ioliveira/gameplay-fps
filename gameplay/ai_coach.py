@@ -6,6 +6,7 @@ import base64
 import io
 import json
 import re
+import time
 from typing import Any
 
 import requests
@@ -57,9 +58,17 @@ def _read_field_as_b64(file_field, max_width: int = 1024) -> tuple[str, str]:
         return base64.b64encode(raw).decode('ascii'), mime
 
 
+GEMINI_FALLBACK_MODELS = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
+    'gemini-3.1-flash-lite',
+    'gemini-flash-lite-latest',
+]
+
+
 def _call_gemini(prompt: str, images: list[tuple[str, str]], expect_json: bool = False) -> str:
     api_key = getattr(settings, 'GEMINI_API_KEY', '')
-    model = getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
+    primary_model = getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
     if not api_key:
         raise RuntimeError('GEMINI_API_KEY não configurada no envs/.env.')
 
@@ -71,16 +80,29 @@ def _call_gemini(prompt: str, images: list[tuple[str, str]], expect_json: bool =
     if expect_json:
         payload['generationConfig'] = {'responseMimeType': 'application/json'}
 
-    url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}'
-    resp = requests.post(url, json=payload, timeout=120)
-    if resp.status_code >= 400:
-        raise RuntimeError(f'Gemini API HTTP {resp.status_code}: {resp.text[:300]}')
+    candidates = [primary_model] + [m for m in GEMINI_FALLBACK_MODELS if m != primary_model]
+    last_err = ''
 
-    data = resp.json()
-    try:
-        return data['candidates'][0]['content']['parts'][0]['text']
-    except (KeyError, IndexError) as exc:
-        raise RuntimeError(f'Resposta inesperada da Gemini API: {str(data)[:300]}') from exc
+    for model in candidates:
+        url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}'
+        for attempt in range(2):
+            resp = requests.post(url, json=payload, timeout=120)
+            if resp.status_code < 400:
+                data = resp.json()
+                try:
+                    return data['candidates'][0]['content']['parts'][0]['text']
+                except (KeyError, IndexError) as exc:
+                    raise RuntimeError(f'Resposta inesperada da Gemini API: {str(data)[:300]}') from exc
+
+            last_err = f'Gemini API ({model}) HTTP {resp.status_code}: {resp.text[:250]}'
+            if resp.status_code in (503, 429) and attempt == 0:
+                time.sleep(2)
+                continue
+            if resp.status_code in (503, 429, 404):
+                break  # tenta o próximo modelo da cadeia de fallback
+            raise RuntimeError(last_err)
+
+    raise RuntimeError(last_err or 'Nenhum modelo Gemini respondeu no momento.')
 
 
 def _call_ollama(prompt: str, images: list[tuple[str, str]], expect_json: bool = False) -> str:
