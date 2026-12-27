@@ -59,7 +59,7 @@ def _read_field_as_b64(file_field, max_width: int = 1024) -> tuple[str, str]:
 
 def _call_gemini(prompt: str, images: list[tuple[str, str]], expect_json: bool = False) -> str:
     api_key = getattr(settings, 'GEMINI_API_KEY', '')
-    model = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+    model = getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
     if not api_key:
         raise RuntimeError('GEMINI_API_KEY não configurada no envs/.env.')
 

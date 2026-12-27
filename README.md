@@ -13,7 +13,7 @@ O projeto consiste em uma plataforma web multi-usuário para **análise de gamep
 - **Biblioteca & Player de Trocações:** player web com câmera lenta (`0.25x`, `0.5x`, `1x`, `2x`), avanço/recuo *frame a frame*, storyboards de 8 frames e filtros por jogo, sessão, distância e resultado.
 - **Upload de Clipes & Armazenamento em Nuvem (MinIO):** envio de `.mp4` direto para bucket MinIO (com suporte a streaming via *HTTP Range* e URLs pré-assinadas) ou armazenamento local (`media/`).
 - **Central de Highlights (16:9 e 9:16):** conversão automática de clipes `16:9` para formato vertical `9:16` (`1080×1920`, estilo *blur* ou *crop*) usando **FFmpeg**.
-- **Análise Automática de Clipes com IA (Pluggável):** motor de IA nativo (`gameplay/ai_coach.py`) compatível com **Gemini API (`gemini-2.5-flash` via Google AI Studio)** ou **Ollama local**, que analisa o storyboard de 8 frames e classifica automaticamente resultado, distância, causa raiz, arma, highlight e dica prática de coach.
+- **Análise Automática de Clipes com IA (Pluggável):** motor de IA nativo (`gameplay/ai_coach.py`) compatível com **Gemini API (`gemini-3.5-flash-lite` via Google AI Studio)** ou **Ollama local**, que analisa o storyboard de 8 frames e classifica automaticamente resultado, distância, causa raiz, arma, highlight e dica prática de coach.
 - **Gestão & Auditoria de Setups com IA:** cadastro de configurações de console, monitor, controle, FOV, sensibilidade e deadzones por jogo, com **upload de prints das telas de config** e **auditoria automática por IA**.
 - **Painel Administrativo:** interface administrativa customizada com **Django Jazzmin** e trilha de auditoria com **django-easy-audit**.
 
@@ -98,13 +98,13 @@ python manage.py runserver 0.0.0.0:8007
 
 <p>A análise de clipes e a auditoria de setups funcionam diretamente dentro da plataforma através de um provedor pluggável configurável no <code>envs/.env</code>:</p>
 
-- **`AI_PROVIDER=gemini` (Recomendado):** usa a **Gemini API** (`gemini-2.5-flash` via [Google AI Studio](https://aistudio.google.com/)) — respostas em ~2 segundos com alta precisão visual para HUDs e prints de configuração.
+- **`AI_PROVIDER=gemini` (Recomendado):** usa a **Gemini API** (`gemini-3.5-flash-lite` via [Google AI Studio](https://aistudio.google.com/)) — respostas em ~2 segundos com alta precisão visual para HUDs e prints de configuração.
 - **`AI_PROVIDER=ollama` (100% local e gratuito):** conecta no **Ollama** rodando no host/VM (`OLLAMA_BASE_URL=http://172.21.0.1:11434`, ex.: `qwen3.5:9b`, `gemma3:4b`, `qwen2.5vl:7b`).
 
 ```env
 AI_PROVIDER=gemini
 GEMINI_API_KEY=sua_chave_ai_studio
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 OLLAMA_BASE_URL=http://172.21.0.1:11434
 OLLAMA_MODEL=qwen3.5:9b
 ```
