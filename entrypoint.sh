@@ -2,7 +2,8 @@
 
 set -e
 
-echo "Aplicando migrações..."
+echo "Gerando e aplicando migrações..."
+python manage.py makemigrations gameplay --noinput
 python manage.py migrate --noinput
 
 echo "Coletando arquivos estáticos..."
