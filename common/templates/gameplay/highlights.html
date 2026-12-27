@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Highlights — Gunfight Lab{% endblock %}
+
+{% block content %}
+<div class="flex-between" style="margin-bottom:14px;">
+  <div>
+    <h2 style="margin:0;">🔥 Highlights para o Canal de Cortes ({{ highlights|length }})</h2>
+    <small class="muted">Assista direto do MinIO, baixe em 16:9 (YouTube) ou gere/baixe em 9:16 (Shorts/Reels/TikTok).</small>
+  </div>
+  <a href="{% url 'gameplay:clip_upload' %}" class="btn primary">⬆️ Novo Highlight</a>
+</div>
+
+<div class="grid-3">
+  {% for h in highlights %}
+    <div class="card" style="margin-bottom:0; border-color: rgba(210,153,34,0.5); display:flex; flex-direction:column;">
+      {% if h.video_file %}
+        <video class="video-player" controls preload="metadata" src="{{ h.video_file.url }}" style="max-height:220px; margin-bottom:10px;"></video>
+      {% elif h.storyboard_image %}
+        <img src="{{ h.storyboard_image.url }}" class="thumb" alt="Highlight {{ h.external_id }}" />
+      {% endif %}
+
+      <div class="flex-between" style="margin-bottom:6px;">
+        <strong>{{ h.game.name }} · {{ h.weapon|default:"Play" }}</strong>
+        <span class="tag hl">#{{ h.external_id }}</span>
+      </div>
+
+      <p class="muted" style="margin:0 0 12px; flex:1;">{{ h.notes }}</p>
+
+      <div class="flex-gap">
+        <a href="{% url 'gameplay:clip_detail' h.pk %}" class="btn sm">Abrir</a>
+        {% if h.video_file %}
+          <a href="{{ h.video_file.url }}" download class="btn sm primary">⬇ 16:9</a>
+        {% endif %}
+        {% if h.vertical_file %}
+          <a href="{{ h.vertical_file.url }}" download class="btn sm accent">⬇ 9:16</a>
+        {% elif h.video_file %}
+          <form method="post" action="{% url 'gameplay:generate_vertical' h.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="estilo" value="blur" />
+            <button type="submit" class="btn sm warn">🎬 Gerar 9:16</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="card"><p class="muted">Nenhum Highlight marcado ainda.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

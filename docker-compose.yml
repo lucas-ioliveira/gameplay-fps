@@ -1,0 +1,22 @@
+services:
+  gunfight_lab_app:
+    container_name: gunfight_lab_app
+    build:
+      context: .
+      dockerfile: Dockerfile
+    stdin_open: true
+    tty: true
+    restart: always
+    ports:
+      - "8007:8007"
+    command: gunicorn core.wsgi:application --bind 0.0.0.0:8007 --workers 3 --timeout 300
+    volumes:
+      - .:/app
+    env_file:
+      - envs/.env
+    networks:
+      - backend
+
+networks:
+  backend:
+    external: true

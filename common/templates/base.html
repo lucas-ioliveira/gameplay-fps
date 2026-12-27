@@ -1,0 +1,56 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Gunfight Lab{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="{% url 'dashboard:index' %}" class="brand">
+      <span class="badge-dot"></span>
+      <div>
+        <h1>Gunfight Lab</h1>
+        <small>Análise FPS · Warzone &amp; BF6 Redsec</small>
+      </div>
+    </a>
+
+    {% if user.is_authenticated %}
+      <nav class="nav-links">
+        <a href="{% url 'dashboard:index' %}" class="nav-link {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}">📊 Dashboard CQB</a>
+        <a href="{% url 'gameplay:clip_list' %}" class="nav-link {% if request.resolver_match.url_name == 'clip_list' or request.resolver_match.url_name == 'clip_detail' %}active{% endif %}">🎬 Trocações</a>
+        <a href="{% url 'gameplay:highlights' %}" class="nav-link {% if request.resolver_match.url_name == 'highlights' %}active{% endif %}">🔥 Highlights</a>
+        <a href="{% url 'gameplay:clip_upload' %}" class="nav-link {% if request.resolver_match.url_name == 'clip_upload' %}active{% endif %}">⬆️ Upload Clipe</a>
+        <a href="{% url 'gameplay:setup_list' %}" class="nav-link {% if request.resolver_match.url_name == 'setup_list' %}active{% endif %}">🎮 Setups</a>
+      </nav>
+
+      <div class="user-box">
+        <span>@{{ user.username }}</span>
+        {% if user.is_staff %}
+          <a href="/admin/" class="btn sm">Admin</a>
+        {% endif %}
+        <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn sm">Sair</button>
+        </form>
+      </div>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

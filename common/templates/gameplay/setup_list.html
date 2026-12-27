@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Setups — Gunfight Lab{% endblock %}
+
+{% block content %}
+<div class="flex-between" style="margin-bottom:14px;">
+  <h2 style="margin:0;">🎮 Meus Setups (Console, Controle &amp; Jogos)</h2>
+  <a href="{% url 'gameplay:setup_create' %}" class="btn primary">+ Novo Setup</a>
+</div>
+
+<div class="grid-2">
+  {% for s in setups %}
+    <div class="card" style="margin-bottom:0;">
+      <div class="flex-between">
+        <h3 style="margin:0;">{{ s.game.name }} — {{ s.title }}</h3>
+        <span class="tag vitoria">FOV {{ s.fov }}</span>
+      </div>
+      <p class="muted" style="margin:6px 0 10px;">{{ s.platform }} · {{ s.monitor }} · {{ s.controller }}</p>
+      <ul style="padding-left:18px; margin:0 0 10px; font-size:0.88rem;">
+        <li><strong>Sensibilidade:</strong> {{ s.sensitivity }}</li>
+        <li><strong>ADS:</strong> {{ s.ads_multiplier }}</li>
+        <li><strong>Curva:</strong> {{ s.response_curve }}</li>
+        <li><strong>Deadzones:</strong> {{ s.deadzones }}</li>
+      </ul>
+      {% if s.notes %}<p class="muted" style="margin:0;">{{ s.notes }}</p>{% endif %}
+    </div>
+  {% empty %}
+    <div class="card"><p class="muted">Nenhum setup cadastrado ainda.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

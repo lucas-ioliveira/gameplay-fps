@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.py[cod]
+db.sqlite3
+envs/.env
+staticfiles/
+media/
+clips/
+highlights/
+img_configs/
+data/
+legacy/
+.DS_Store

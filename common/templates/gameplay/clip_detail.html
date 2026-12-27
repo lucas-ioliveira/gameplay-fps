@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Trocação #{{ clip.external_id }} — Gunfight Lab{% endblock %}
+
+{% block content %}
+<div class="flex-between" style="margin-bottom:14px;">
+  <div>
+    <h2 style="margin:0;">{{ clip.game.name }} · Trocação #{{ clip.external_id }}</h2>
+    <small class="muted">{{ clip.session.name|default:"Sem sessão" }} · {{ clip.source_video_name }}</small>
+  </div>
+  <a href="{% url 'gameplay:clip_list' %}" class="btn sm">← Voltar</a>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    {% if clip.video_file %}
+      <video id="clipPlayer" class="video-player" controls preload="metadata" src="{{ clip.video_file.url }}"></video>
+      <div class="flex-gap" style="margin-top:10px;">
+        <span class="muted">Velocidade:</span>
+        <button type="button" class="btn sm speed-btn" data-speed="0.25">0.25x</button>
+        <button type="button" class="btn sm speed-btn" data-speed="0.5">0.5x</button>
+        <button type="button" class="btn sm speed-btn primary" data-speed="1">1x</button>
+        <button type="button" class="btn sm speed-btn" data-speed="2">2x</button>
+        <button type="button" id="prevFrame" class="btn sm">◀ Frame</button>
+        <button type="button" id="nextFrame" class="btn sm">Frame ▶</button>
+      </div>
+    {% elif clip.storyboard_image %}
+      <img src="{{ clip.storyboard_image.url }}" alt="Storyboard" class="thumb" />
+      <p class="muted">Ainda sem vídeo MP4 no storage — você pode enviar o clipe no formulário ao lado.</p>
+    {% else %}
+      <p class="muted">Sem vídeo ou storyboard anexado ainda.</p>
+    {% endif %}
+
+    {% if clip.storyboard_image and clip.video_file %}
+      <h4 style="margin:16px 0 8px;">Storyboard (8 frames)</h4>
+      <img src="{{ clip.storyboard_image.url }}" alt="Storyboard" class="thumb" />
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Classificação &amp; Notas</h3>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<small style="color:var(--danger);">{{ field.errors|striptags }}</small>{% endif %}
+        </div>
+      {% endfor %}
+
+      <div class="flex-between" style="margin-top:14px;">
+        <button type="submit" class="btn primary">💾 Salvar Alterações</button>
+      </div>
+    </form>
+
+    <form method="post" action="{% url 'gameplay:clip_delete' clip.pk %}" style="margin-top:14px;" onsubmit="return confirm('Excluir esta trocação?');">
+      {% csrf_token %}
+      <button type="submit" class="btn danger sm">🗑️ Excluir Trocação</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const player = document.getElementById('clipPlayer');
+  if (player) {
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('primary'));
+        btn.classList.add('primary');
+        player.playbackRate = Number(btn.dataset.speed);
+      });
+    });
+    document.getElementById('prevFrame')?.addEventListener('click', () => {
+      player.pause();
+      player.currentTime = Math.max(0, player.currentTime - 1 / 30);
+    });
+    document.getElementById('nextFrame')?.addEventListener('click', () => {
+      player.pause();
+      player.currentTime += 1 / 30;
+    });
+  }
+</script>
+{% endblock %}

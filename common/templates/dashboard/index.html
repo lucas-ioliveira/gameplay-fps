@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard CQB — Gunfight Lab{% endblock %}
+
+{% block content %}
+<div class="flex-between" style="margin-bottom:14px;">
+  <div>
+    <h2 style="margin:0;">Dashboard de Trocações — @{{ user.username }}</h2>
+    <small class="muted">
+      Storage ativo: <strong>{% if use_minio %}MinIO (S3 via Tailscale){% else %}Local (media/){% endif %}</strong>
+    </small>
+  </div>
+
+  <div class="flex-gap">
+    <a href="{% url 'dashboard:index' %}" class="btn sm {% if not selected_game %}primary{% endif %}">Todos os Jogos</a>
+    {% for g in games %}
+      <a href="?game={{ g.slug }}" class="btn sm {% if selected_game == g.slug %}primary{% endif %}">{{ g.name }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="card kpi-card">
+    <span class="kpi-label">Trocações Revisadas</span>
+    <span class="kpi-value">{{ total }}</span>
+    <small class="muted">{{ wins }}V · {{ losses }}D</small>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Win Rate Geral (Decididas)</span>
+    <span class="kpi-value">{{ win_rate }}%</span>
+  </div>
+  <div class="card kpi-card highlight">
+    <span class="kpi-label">Win Rate Curta Distância (CQB)</span>
+    <span class="kpi-value">{{ cqb_win_rate }}%</span>
+    <small class="muted">{{ cqb_wins }}V / {{ cqb_losses_count }}D ({{ cqb_total }} total)</small>
+  </div>
+  <div class="card kpi-card danger-border">
+    <span class="kpi-label">Maior Vilão em CQB</span>
+    <span class="kpi-value sm">{{ top_villain }}</span>
+    <small class="muted"><a href="{% url 'gameplay:highlights' %}">🔥 {{ highlights_count }} Highlights prontos</a></small>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 style="margin-top:0;">Ranking de Causas Raiz — Derrotas em Curta Distância</h3>
+    <div class="bar-chart">
+      {% for item in cqb_causes %}
+        <div>
+          <div class="bar-head">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.count }} ({{ item.pct }}%)</strong>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill danger" style="width: {{ item.pct }}%;"></div>
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted">Nenhuma derrota em curta distância registrada neste filtro.</p>
+      {% endfor %}
+    </div>
+
+    <div class="weekly-focus">
+      <h3>🎯 Foco Único Recomendado da Semana</h3>
+      <p>{{ weekly_tip }}</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Desempenho por Distância &amp; Jogo</h3>
+    <div class="bar-chart">
+      {% for b in breakdown %}
+        <div>
+          <div class="bar-head">
+            <span>{{ b.label }}</span>
+            <strong>{{ b.rate }}% WR ({{ b.wins }}V / {{ b.losses }}D)</strong>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill accent" style="width: {{ b.rate }}%;"></div>
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted">Sem dados ainda. <a href="{% url 'gameplay:clip_upload' %}">Envie seu primeiro clipe!</a></p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0;">📈 Evolução por Sessão (Win Rate CQB)</h3>
+  <div class="bar-chart">
+    {% for s in sessions_data %}
+      <div>
+        <div class="bar-head">
+          <span><strong>{{ s.name }}</strong> · {{ s.game }} ({{ s.total }} trocas · {{ s.all_wins }}V geral)</span>
+          <strong>CQB: {{ s.cqb_rate }}% ({{ s.cqb_wins }}V / {{ s.cqb_losses }}D)</strong>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width: {{ s.cqb_rate }}%;"></div>
+        </div>
+      </div>
+    {% empty %}
+      <p class="muted">Nenhuma sessão registrada ainda.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

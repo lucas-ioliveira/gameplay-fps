@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Login — Gunfight Lab{% endblock %}
+
+{% block content %}
+<div class="auth-wrap card">
+  <h2 style="margin-top:0;">Entrar no Gunfight Lab</h2>
+  <p class="muted">Cada jogador tem seu próprio painel CQB, setups e biblioteca de clipes no MinIO.</p>
+
+  <form method="post">
+    {% csrf_token %}
+    {% if form.errors %}
+      <p style="color: var(--danger); font-size: 0.86rem;">Usuário ou senha inválidos.</p>
+    {% endif %}
+    <div class="field">
+      <label for="id_username">Usuário</label>
+      {{ form.username }}
+    </div>
+    <div class="field">
+      <label for="id_password">Senha</label>
+      {{ form.password }}
+    </div>
+    <button type="submit" class="btn primary" style="width:100%; justify-content:center;">Entrar</button>
+  </form>
+
+  <p class="muted" style="margin-top:14px; text-align:center;">
+    Ainda não tem conta? <a href="{% url 'accounts:register' %}">Criar conta</a>
+  </p>
+</div>
+{% endblock %}
