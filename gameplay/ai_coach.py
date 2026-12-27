@@ -141,7 +141,8 @@ def analyze_clip_with_ai(clip) -> dict:
     if not clip.storyboard_image:
         raise RuntimeError('Este clipe ainda não possui storyboard. Envie o vídeo MP4 primeiro.')
 
-    img_b64 = _read_field_as_b64(clip.storyboard_image)
+    max_w = 1920 if get_active_provider() == 'gemini' else 1024
+    img_b64 = _read_field_as_b64(clip.storyboard_image, max_width=max_w)
     prompt = f"""Você é um coach profissional de FPS ({clip.game.name}, controle/console).
 Analise esta imagem storyboard de 8 frames (grade 4x2 em ordem cronológica: cima esquerda->direita = frames 1..4; baixo esquerda->direita = frames 5..8).
 
@@ -180,10 +181,11 @@ Responda EXCLUSIVAMENTE com um JSON válido contendo:
 
 def audit_setup_with_ai(setup) -> str:
     """Audita um SetupProfile (campos de texto + até 6 prints anexados) e salva o diagnóstico."""
+    max_w = 1920 if get_active_provider() == 'gemini' else 1024
     images: list[tuple[str, str]] = []
     for shot in setup.screenshots.filter(active=True)[:6]:
         if shot.image:
-            images.append(_read_field_as_b64(shot.image))
+            images.append(_read_field_as_b64(shot.image, max_width=max_w))
 
     prompt = f"""Você é um coach especialista em FPS competitivo no controle ({setup.game.name}).
 Faça uma auditoria técnica clara, objetiva e em português (PT-BR) deste setup de jogador, com foco em desempenho em curta distância (CQB), nitidez visual e consistência de mira.
