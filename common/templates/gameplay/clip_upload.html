@@ -1,33 +1,84 @@
 {% extends 'base.html' %}
-{% block title %}Upload de Clipe — Gunfight Lab{% endblock %}
+{% block title %}Upload de Clipes — Gunfight Lab{% endblock %}
 
 {% block content %}
-<div class="card" style="max-width: 720px; margin: 0 auto;">
-  <h2 style="margin-top:0;">⬆️ Enviar Novo Clipe para o Storage</h2>
-  <p class="muted">O vídeo é salvo automaticamente no MinIO (ou media/ local) e o storyboard de 8 frames é gerado via ffmpeg.</p>
+<div class="card" style="max-width: 760px; margin: 0 auto;">
+  <h2 style="margin-top:0;">⬆️ Upload em Massa de Clipes (.mp4)</h2>
+  <p class="muted">
+    Selecione <strong>um ou vários clipes de uma vez</strong> (Ctrl+A / Shift+Clique). Todos sobem direto para o <strong>MinIO</strong> com geração automática de storyboard (8 frames) via FFmpeg.
+  </p>
 
   <form method="post" enctype="multipart/form-data"
-        data-loading="⬆️ Enviando Clipe &amp; Processando..."
-        data-loading-msg="Salvando o vídeo no storage, gerando storyboard via FFmpeg e rodando a IA (se marcada).">
+        data-loading="⬆️ Enviando Clipes &amp; Gerando Storyboards..."
+        data-loading-msg="Fazendo upload dos vídeos selecionados para o MinIO e gerando os storyboards via FFmpeg. Aguarde sem fechar a aba.">
     {% csrf_token %}
-    {% for field in form %}
+
+    <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
       <div class="field">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.errors %}<small style="color:var(--danger);">{{ field.errors|striptags }}</small>{% endif %}
+        <label for="id_game">Jogo</label>
+        <select name="game" id="id_game" required>
+          {% for g in games %}
+            <option value="{{ g.pk }}" {% if g.slug == 'warzone' %}selected{% endif %}>{{ g.name }}</option>
+          {% endfor %}
+        </select>
       </div>
-    {% endfor %}
+
+      <div class="field">
+        <label for="id_session">Sessão</label>
+        <select name="session" id="id_session">
+          <option value="">-- Sem sessão --</option>
+          {% for s in sessions %}
+            <option value="{{ s.pk }}" {% if forloop.first %}selected{% endif %}>{{ s.name }} ({{ s.game.name }})</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="id_distance">Distância padrão (ajustada depois pela IA)</label>
+      <select name="distance" id="id_distance">
+        <option value="curta" selected>Curta (0–15m / CQB)</option>
+        <option value="media">Média (15–40m)</option>
+        <option value="longa">Longa (40m+)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="id_video_files">🎥 Selecione os vídeos (.mp4) — múltiplos arquivos permitidos</label>
+      <input type="file" name="video_files" id="id_video_files" accept="video/*" multiple required />
+      <small id="filesSummary" class="muted" style="display:block; margin-top:6px;">Nenhum arquivo selecionado.</small>
+    </div>
+
     <div class="field" style="display:flex; align-items:center; gap:8px;">
-      <input type="checkbox" name="auto_ai" value="1" id="auto_ai" checked />
+      <input type="checkbox" name="auto_ai" value="1" id="auto_ai" />
       <label for="auto_ai" style="margin:0; color:var(--text);">
         🤖 Analisar automaticamente com IA (<strong>{{ ai_provider|upper }}</strong>) após o upload
+        <small class="muted">(desmarque para subir mais rápido como Pendente e analisar depois)</small>
       </label>
     </div>
 
     <div class="flex-gap">
-      <button type="submit" class="btn primary">🚀 Enviar e Salvar</button>
+      <button type="submit" class="btn primary">🚀 Enviar Clipes para o MinIO</button>
       <a href="{% url 'gameplay:clip_list' %}" class="btn">Cancelar</a>
     </div>
   </form>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const input = document.getElementById('id_video_files');
+  const summary = document.getElementById('filesSummary');
+  if (input && summary) {
+    input.addEventListener('change', () => {
+      const files = Array.from(input.files || []);
+      if (!files.length) {
+        summary.textContent = 'Nenhum arquivo selecionado.';
+        return;
+      }
+      const totalMB = (files.reduce((acc, f) => acc + f.size, 0) / (1024 * 1024)).toFixed(1);
+      summary.innerHTML = `<strong style="color:var(--accent);">${files.length} vídeo(s) selecionado(s)</strong> · Total: <strong>${totalMB} MB</strong>`;
+    });
+  }
+</script>
 {% endblock %}

@@ -96,9 +96,9 @@ STATICFILES_DIRS = [BASE_DIR / 'common' / 'static']
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# Upload de vídeos MP4 (até 500MB por envio web)
-DATA_UPLOAD_MAX_MEMORY_SIZE = 524_288_000
-FILE_UPLOAD_MAX_MEMORY_SIZE = 524_288_000
+# Upload de vídeos MP4 (suporta lote de múltiplos clipes até 2GB)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2_147_483_648
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2_147_483_648
 
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'dashboard:index'

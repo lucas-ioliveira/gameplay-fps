@@ -98,7 +98,66 @@ class ClipUploadView(LoginRequiredMixin, CreateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['ai_provider'] = get_active_provider()
+        ctx['games'] = Game.objects.filter(active=True)
+        ctx['sessions'] = Session.objects.filter(user=self.request.user, active=True)
         return ctx
+
+    def post(self, request, *args, **kwargs):
+        files = request.FILES.getlist('video_files')
+        if files:
+            game_id = request.POST.get('game')
+            session_id = request.POST.get('session') or None
+            distance = request.POST.get('distance') or 'curta'
+            auto_ai = request.POST.get('auto_ai') == '1'
+
+            game = get_object_or_404(Game, pk=game_id, active=True)
+            session = (
+                get_object_or_404(Session, pk=session_id, user=request.user, active=True)
+                if session_id
+                else None
+            )
+
+            created_clips = []
+            ai_ok = ai_err = 0
+            for f in files:
+                clip = GunfightClip.objects.create(
+                    user=request.user,
+                    game=game,
+                    session=session,
+                    status='pendente',
+                    result='derrota',
+                    distance=distance,
+                    root_cause='nao_classificado',
+                    source_video_name=f.name[:255],
+                    video_file=f,
+                )
+                generate_storyboard_for_clip(clip)
+                if auto_ai and clip.storyboard_image:
+                    try:
+                        analyze_clip_with_ai(clip)
+                        ai_ok += 1
+                    except Exception:
+                        ai_err += 1
+                created_clips.append(clip)
+
+            if auto_ai:
+                messages.success(
+                    request,
+                    f'{len(created_clips)} clipe(s) enviado(s) para o MinIO! IA ({get_active_provider()}): {ai_ok} analisado(s), {ai_err} erro(s).',
+                )
+            else:
+                messages.success(
+                    request,
+                    f'{len(created_clips)} clipe(s) enviado(s) para o MinIO com storyboards prontos (status: Pendente)!',
+                )
+
+            if len(created_clips) == 1:
+                return redirect('gameplay:clip_detail', pk=created_clips[0].pk)
+            if session:
+                return redirect(f"{reverse_lazy('gameplay:clip_list')}?session={session.pk}")
+            return redirect('gameplay:clip_list')
+
+        return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
         clip = form.save(commit=False)
