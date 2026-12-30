@@ -5,12 +5,10 @@
 <div class="card" style="max-width: 760px; margin: 0 auto;">
   <h2 style="margin-top:0;">⬆️ Upload em Massa de Clipes (.mp4)</h2>
   <p class="muted">
-    Selecione <strong>um ou vários clipes de uma vez</strong> (Ctrl+A / Shift+Clique). Todos sobem direto para o <strong>MinIO</strong> com geração automática de storyboard (8 frames) via FFmpeg.
+    Selecione <strong>um ou vários clipes de uma vez</strong> (Ctrl+A / Shift+Clique). Os vídeos são enviados <strong>1 por vez em fila automática</strong> direto para o <strong>MinIO</strong> com barra de progresso (sem estourar timeout!).
   </p>
 
-  <form method="post" enctype="multipart/form-data"
-        data-loading="⬆️ Enviando Clipes &amp; Gerando Storyboards..."
-        data-loading-msg="Fazendo upload dos vídeos selecionados para o MinIO e gerando os storyboards via FFmpeg. Aguarde sem fechar a aba.">
+  <form id="batchUploadForm" method="post" enctype="multipart/form-data">
     {% csrf_token %}
 
     <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
@@ -57,8 +55,19 @@
       </label>
     </div>
 
+    <div id="uploadProgressBox" style="display:none; margin: 16px 0; padding: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;">
+      <div class="flex-between" style="margin-bottom:6px;">
+        <strong id="uploadStepText">Preparando envio...</strong>
+        <strong id="uploadPctText" style="color:var(--accent);">0%</strong>
+      </div>
+      <div class="bar-track" style="height:12px;">
+        <div id="uploadProgressBar" class="bar-fill accent" style="width:0%; transition: width 0.25s;"></div>
+      </div>
+      <small id="uploadLogText" class="muted" style="display:block; margin-top:8px;"></small>
+    </div>
+
     <div class="flex-gap">
-      <button type="submit" class="btn primary">🚀 Enviar Clipes para o MinIO</button>
+      <button type="submit" id="submitBtn" class="btn primary">🚀 Enviar Clipes para o MinIO</button>
       <a href="{% url 'gameplay:clip_list' %}" class="btn">Cancelar</a>
     </div>
   </form>
@@ -67,18 +76,85 @@
 
 {% block extra_js %}
 <script>
+  const form = document.getElementById('batchUploadForm');
   const input = document.getElementById('id_video_files');
   const summary = document.getElementById('filesSummary');
-  if (input && summary) {
-    input.addEventListener('change', () => {
-      const files = Array.from(input.files || []);
-      if (!files.length) {
-        summary.textContent = 'Nenhum arquivo selecionado.';
-        return;
+  const progressBox = document.getElementById('uploadProgressBox');
+  const stepText = document.getElementById('uploadStepText');
+  const pctText = document.getElementById('uploadPctText');
+  const progressBar = document.getElementById('uploadProgressBar');
+  const logText = document.getElementById('uploadLogText');
+  const submitBtn = document.getElementById('submitBtn');
+
+  input?.addEventListener('change', () => {
+    const files = Array.from(input.files || []);
+    if (!files.length) {
+      summary.textContent = 'Nenhum arquivo selecionado.';
+      return;
+    }
+    const totalMB = (files.reduce((acc, f) => acc + f.size, 0) / (1024 * 1024)).toFixed(1);
+    summary.innerHTML = `<strong style="color:var(--accent);">${files.length} vídeo(s) selecionado(s)</strong> · Total: <strong>${totalMB} MB</strong> (envio em fila, 1 por vez)`;
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+
+    submitBtn.disabled = true;
+    input.disabled = true;
+    progressBox.style.display = 'block';
+
+    const csrfToken = form.querySelector('[name="csrfmiddlewaretoken"]').value;
+    const game = document.getElementById('id_game').value;
+    const session = document.getElementById('id_session').value;
+    const distance = document.getElementById('id_distance').value;
+    const autoAi = document.getElementById('auto_ai').checked ? '1' : '0';
+
+    let okCount = 0;
+    let errCount = 0;
+
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const pct = Math.round((i / files.length) * 100);
+      stepText.textContent = `⬆️ Enviando ${i + 1} de ${files.length}: ${f.name}`;
+      pctText.textContent = `${pct}%`;
+      progressBar.style.width = `${pct}%`;
+      logText.textContent = `Enviados: ${okCount} · Erros: ${errCount} · Tamanho: ${(f.size / (1024 * 1024)).toFixed(1)} MB`;
+
+      const fd = new FormData();
+      fd.append('csrfmiddlewaretoken', csrfToken);
+      fd.append('game', game);
+      fd.append('session', session);
+      fd.append('distance', distance);
+      fd.append('auto_ai', autoAi);
+      fd.append('video_files', f);
+
+      try {
+        const resp = await fetch(window.location.href, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'fetch' },
+          body: fd,
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        if (!data.ok) throw new Error('Falha ao salvar');
+        okCount += 1;
+      } catch (err) {
+        errCount += 1;
+        logText.innerHTML = `<span style="color:var(--danger);">Erro em ${f.name}: ${err.message}</span> (continuando fila...)`;
       }
-      const totalMB = (files.reduce((acc, f) => acc + f.size, 0) / (1024 * 1024)).toFixed(1);
-      summary.innerHTML = `<strong style="color:var(--accent);">${files.length} vídeo(s) selecionado(s)</strong> · Total: <strong>${totalMB} MB</strong>`;
-    });
-  }
+    }
+
+    progressBar.style.width = '100%';
+    pctText.textContent = '100%';
+    stepText.textContent = `✅ Concluído! ${okCount} vídeo(s) salvo(s) no MinIO (${errCount} erro(s)).`;
+    logText.textContent = 'Redirecionando para a lista de trocações...';
+
+    const dest = session
+      ? `{% url 'gameplay:clip_list' %}?session=${encodeURIComponent(session)}`
+      : `{% url 'gameplay:clip_list' %}`;
+    setTimeout(() => { window.location.href = dest; }, 900);
+  });
 </script>
 {% endblock %}

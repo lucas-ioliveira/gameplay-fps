@@ -4,7 +4,7 @@ import re
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import FileResponse, Http404, StreamingHttpResponse
+from django.http import FileResponse, Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, ListView, UpdateView
@@ -117,6 +117,7 @@ class ClipUploadView(LoginRequiredMixin, CreateView):
                 else None
             )
 
+            is_ajax = request.headers.get('X-Requested-With') == 'fetch'
             created_clips = []
             ai_ok = ai_err = 0
             for f in files:
@@ -139,6 +140,15 @@ class ClipUploadView(LoginRequiredMixin, CreateView):
                     except Exception:
                         ai_err += 1
                 created_clips.append(clip)
+
+            if is_ajax:
+                return JsonResponse({
+                    'ok': True,
+                    'count': len(created_clips),
+                    'ai_ok': ai_ok,
+                    'ai_err': ai_err,
+                    'clip_ids': [c.pk for c in created_clips],
+                })
 
             if auto_ai:
                 messages.success(
