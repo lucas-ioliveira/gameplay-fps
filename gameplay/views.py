@@ -255,25 +255,119 @@ def clip_media_view(request, pk, kind):
 
 @login_required
 def highlights_view(request):
-    highlights = GunfightClip.objects.filter(
+    base_qs = GunfightClip.objects.filter(
         user=request.user, active=True, highlight=True
     ).select_related('game', 'session')
-    return render(request, 'gameplay/highlights.html', {'highlights': highlights})
+
+    game_slug = (request.GET.get('game') or '').strip()
+    session_id = (request.GET.get('session') or '').strip()
+    fmt = (request.GET.get('formato') or '').strip()
+    q = (request.GET.get('q') or '').strip()
+
+    qs = base_qs
+    if game_slug:
+        qs = qs.filter(game__slug=game_slug)
+    if session_id == 'none':
+        qs = qs.filter(session__isnull=True)
+    elif session_id.isdigit():
+        qs = qs.filter(session_id=int(session_id))
+    if fmt == 'vertical_ok':
+        qs = qs.exclude(vertical_file='')
+    elif fmt == 'vertical_missing':
+        qs = qs.filter(vertical_file='').exclude(video_file='')
+    elif fmt == 'video_ok':
+        qs = qs.exclude(video_file='')
+    if q:
+        from django.db.models import Q
+        qs = qs.filter(
+            Q(weapon__icontains=q)
+            | Q(notes__icontains=q)
+            | Q(external_id__icontains=q)
+            | Q(session__name__icontains=q)
+        )
+
+    # Ordena por sessão mais recente primeiro, depois clipes mais recentes
+    clips = list(qs.order_by('-session__created_at', '-session_id', '-created_at', '-pk'))
+
+    # Agrupa por sessão preservando ordem cronológica reversa
+    groups_map = {}
+    for clip in clips:
+        key = clip.session_id or 0
+        if key not in groups_map:
+            groups_map[key] = {
+                'key': key,
+                'session': clip.session,
+                'title': clip.session.name if clip.session else 'Sem sessão vinculada',
+                'game_name': clip.session.game.name if clip.session else clip.game.name,
+                'weekly_focus': clip.session.weekly_focus if clip.session else '',
+                'clips': [],
+                'ready_16x9': 0,
+                'ready_9x16': 0,
+            }
+        grp = groups_map[key]
+        grp['clips'].append(clip)
+        if clip.video_file:
+            grp['ready_16x9'] += 1
+        if clip.vertical_file:
+            grp['ready_9x16'] += 1
+
+    # Coloca "Sem sessão vinculada" no final, mantendo sessões mais recentes no topo
+    session_groups = [g for k, g in groups_map.items() if k != 0]
+    if 0 in groups_map:
+        session_groups.append(groups_map[0])
+
+    # Metadados de filtros (apenas sessões que possuem ao menos 1 highlight)
+    all_highlights = list(base_qs)
+    session_ids_with_hl = {c.session_id for c in all_highlights if c.session_id}
+    sessions_with_hl = list(
+        Session.objects.filter(pk__in=session_ids_with_hl, user=request.user, active=True)
+        .select_related('game')
+        .order_by('-created_at', '-pk')
+    )
+
+    total_count = len(clips)
+    ready_16x9 = sum(1 for c in clips if c.video_file)
+    ready_9x16 = sum(1 for c in clips if c.vertical_file)
+
+    context = {
+        'highlights': clips,
+        'session_groups': session_groups,
+        'games': Game.objects.filter(active=True),
+        'sessions': sessions_with_hl,
+        'filters': {
+            'game': game_slug,
+            'session': session_id,
+            'formato': fmt,
+            'q': q,
+        },
+        'has_filters': any([game_slug, session_id, fmt, q]),
+        'stats': {
+            'total': total_count,
+            'all_total': len(all_highlights),
+            'sessions_count': len(session_groups),
+            'ready_16x9': ready_16x9,
+            'ready_9x16': ready_9x16,
+            'missing_9x16': max(0, ready_16x9 - ready_9x16),
+        },
+    }
+    return render(request, 'gameplay/highlights.html', context)
 
 
 @login_required
 def generate_vertical_view(request, pk):
     clip = get_object_or_404(GunfightClip, pk=pk, user=request.user)
     estilo = request.POST.get('estilo', 'blur')
+    next_url = request.POST.get('next') or ''
+    redirect_target = next_url if next_url.startswith('/') else 'gameplay:highlights'
     if not clip.video_file:
         messages.warning(request, 'Envie o vídeo 16:9 primeiro para gerar a versão vertical 9:16.')
-        return redirect('gameplay:highlights')
+        return redirect(redirect_target)
     ok = generate_vertical_for_clip(clip, estilo=estilo)
     if ok:
         messages.success(request, f'Versão 9:16 ({estilo}) gerada e salva no storage!')
     else:
         messages.error(request, 'Não foi possível gerar o vídeo vertical (verifique o ffmpeg).')
-    return redirect('gameplay:highlights')
+    return redirect(redirect_target)
 
 
 class SetupListView(LoginRequiredMixin, ListView):

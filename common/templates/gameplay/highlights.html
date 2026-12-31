@@ -4,48 +4,259 @@
 {% block content %}
 <div class="flex-between" style="margin-bottom:14px;">
   <div>
-    <h2 style="margin:0;">🔥 Highlights para o Canal de Cortes ({{ highlights|length }})</h2>
-    <small class="muted">Assista direto do MinIO, baixe em 16:9 (YouTube) ou gere/baixe em 9:16 (Shorts/Reels/TikTok).</small>
+    <h2 style="margin:0;">🔥 Estúdio de Highlights</h2>
+    <small class="muted">Organizados por sessão · assista direto do MinIO, baixe em 16:9 (YouTube) ou gere/baixe em 9:16 (Shorts/Reels/TikTok).</small>
   </div>
-  <a href="{% url 'gameplay:clip_upload' %}" class="btn primary">⬆️ Novo Highlight</a>
+  <div class="flex-gap">
+    {% if session_groups|length > 1 %}
+      <button type="button" class="btn sm" id="toggleAllSessionsBtn">▾ Recolher todas</button>
+    {% endif %}
+    <a href="{% url 'gameplay:clip_upload' %}" class="btn primary">⬆️ Novo Highlight</a>
+  </div>
 </div>
 
-<div class="grid-3">
-  {% for h in highlights %}
-    <div class="card" style="margin-bottom:0; border-color: rgba(210,153,34,0.5); display:flex; flex-direction:column;">
-      {% if h.video_file %}
-        <video class="video-player" controls preload="metadata" src="{% url 'gameplay:clip_media' h.pk 'video' %}" style="max-height:220px; margin-bottom:10px;"></video>
-      {% elif h.storyboard_image %}
-        <img src="{% url 'gameplay:clip_media' h.pk 'storyboard' %}" class="thumb" alt="Highlight {{ h.external_id }}" />
-      {% endif %}
+<!-- KPIs do Estúdio -->
+<section class="kpi-grid" style="margin-bottom:16px;">
+  <div class="card kpi-card highlight">
+    <span class="kpi-label">🔥 Highlights Exibidos</span>
+    <span class="kpi-value">{{ stats.total }}{% if has_filters %} <small class="muted" style="font-size:0.85rem;">/ {{ stats.all_total }}</small>{% endif %}</span>
+    <small class="muted">{{ stats.sessions_count }} sessão(ões) listada(s)</small>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">📺 Prontos 16:9 (YouTube)</span>
+    <span class="kpi-value">{{ stats.ready_16x9 }}</span>
+    <small class="muted">MP4 original salvo no MinIO</small>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">📱 Prontos 9:16 (Shorts/Reels)</span>
+    <span class="kpi-value" style="color:var(--accent);">{{ stats.ready_9x16 }}</span>
+    <small class="muted">1080×1920 vertical renderizado</small>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">🎬 Faltando 9:16</span>
+    <span class="kpi-value" style="color:{% if stats.missing_9x16 %}var(--warn){% else %}var(--accent){% endif %};">{{ stats.missing_9x16 }}</span>
+    <small class="muted">{% if stats.missing_9x16 %}Clique em Gerar 9:16 nos cards{% else %}Tudo pronto para postar!{% endif %}</small>
+  </div>
+</section>
 
-      <div class="flex-between" style="margin-bottom:6px;">
-        <strong>{{ h.game.name }} · {{ h.weapon|default:"Play" }}</strong>
-        <span class="tag hl">#{{ h.external_id }}</span>
+<!-- Barra de Filtros -->
+<form method="get" class="card filter-bar" style="margin-bottom:14px;">
+  <div class="field">
+    <label>Jogo</label>
+    <select name="game">
+      <option value="">Todos os jogos</option>
+      {% for g in games %}
+        <option value="{{ g.slug }}" {% if filters.game == g.slug %}selected{% endif %}>{{ g.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label>Sessão</label>
+    <select name="session">
+      <option value="">Todas as sessões</option>
+      {% for s in sessions %}
+        <option value="{{ s.id }}" {% if filters.session == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }} · {{ s.game.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label>Formato</label>
+    <select name="formato">
+      <option value="">Todos os formatos</option>
+      <option value="vertical_ok" {% if filters.formato == 'vertical_ok' %}selected{% endif %}>📱 Com 9:16 pronto</option>
+      <option value="vertical_missing" {% if filters.formato == 'vertical_missing' %}selected{% endif %}>🎬 Faltando gerar 9:16</option>
+      <option value="video_ok" {% if filters.formato == 'video_ok' %}selected{% endif %}>📺 Somente com MP4 16:9</option>
+    </select>
+  </div>
+  <div class="field" style="flex:1.4;">
+    <label>Buscar (arma, mapa ou código)</label>
+    <input type="text" name="q" value="{{ filters.q }}" placeholder="Ex: PPSh, VEL 46, Resfriamento..." />
+  </div>
+  <div class="flex-gap">
+    <button type="submit" class="btn primary">Filtrar</button>
+    {% if has_filters %}
+      <a href="{% url 'gameplay:highlights' %}" class="btn">Limpar</a>
+    {% endif %}
+  </div>
+</form>
+
+<!-- Atalhos rápidos por sessão -->
+{% if session_groups|length > 1 %}
+  <div class="hl-jump-bar">
+    <span class="muted" style="font-size:0.78rem; font-weight:600;">Ir para:</span>
+    {% for grp in session_groups %}
+      <a href="#sessao-{{ grp.key }}" class="hl-pill">
+        <span>{{ grp.title }}</span>
+        <span class="hl-pill-count">{{ grp.clips|length }}</span>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- Seções agrupadas por sessão -->
+{% for grp in session_groups %}
+  <details class="hl-session-group" id="sessao-{{ grp.key }}" open>
+    <summary class="hl-session-header">
+      <div class="hl-session-title-wrap">
+        <span class="hl-chevron" aria-hidden="true">▾</span>
+        <div>
+          <div class="flex-gap" style="gap:8px;">
+            <h3 class="hl-session-title">{{ grp.title }}</h3>
+            <span class="tag game-tag">{{ grp.game_name }}</span>
+          </div>
+          {% if grp.weekly_focus %}
+            <small class="muted">{{ grp.weekly_focus }}</small>
+          {% endif %}
+        </div>
       </div>
 
-      <p class="muted" style="margin:0 0 12px; flex:1;">{{ h.notes }}</p>
+      <div class="hl-session-meta">
+        <span class="hl-stat-badge fire">🔥 {{ grp.clips|length }} {% if grp.clips|length == 1 %}highlight{% else %}highlights{% endif %}</span>
+        <span class="hl-stat-badge">📺 {{ grp.ready_16x9 }} 16:9</span>
+        <span class="hl-stat-badge {% if grp.ready_9x16 == grp.clips|length and grp.ready_9x16 > 0 %}ok{% endif %}">📱 {{ grp.ready_9x16 }} 9:16</span>
+        {% if grp.session %}
+          <a href="{% url 'gameplay:clip_list' %}?session={{ grp.session.pk }}" class="btn sm" onclick="event.stopPropagation();">
+            Ver sessão →
+          </a>
+        {% endif %}
+      </div>
+    </summary>
 
-      <div class="flex-gap">
-        <a href="{% url 'gameplay:clip_detail' h.pk %}" class="btn sm">Abrir</a>
-        {% if h.video_file %}
-          <a href="{% url 'gameplay:clip_media' h.pk 'video' %}?download=1" class="btn sm primary">⬇ 16:9</a>
-        {% endif %}
-        {% if h.vertical_file %}
-          <a href="{% url 'gameplay:clip_media' h.pk 'vertical' %}?download=1" class="btn sm accent">⬇ 9:16</a>
-        {% elif h.video_file %}
-          <form method="post" action="{% url 'gameplay:generate_vertical' h.pk %}" style="margin:0;"
-                data-loading="🎬 Gerando Highlight 9:16..."
-                data-loading-msg="Convertendo vídeo para 1080×1920 vertical via FFmpeg e salvando no MinIO.">
-            {% csrf_token %}
-            <input type="hidden" name="estilo" value="blur" />
-            <button type="submit" class="btn sm warn">🎬 Gerar 9:16</button>
-          </form>
-        {% endif %}
+    <div class="hl-session-body">
+      <div class="grid-3">
+        {% for h in grp.clips %}
+          <article class="card hl-card">
+            <div class="hl-media-wrap">
+              {% if h.video_file %}
+                <video
+                  class="video-player hl-video"
+                  controls
+                  {% if h.storyboard_image %}preload="none" poster="{% url 'gameplay:clip_media' h.pk 'storyboard' %}"{% else %}preload="metadata"{% endif %}
+                  data-src-16x9="{% url 'gameplay:clip_media' h.pk 'video' %}"
+                  {% if h.vertical_file %}data-src-9x16="{% url 'gameplay:clip_media' h.pk 'vertical' %}"{% endif %}
+                  src="{% url 'gameplay:clip_media' h.pk 'video' %}"
+                ></video>
+              {% elif h.storyboard_image %}
+                <img src="{% url 'gameplay:clip_media' h.pk 'storyboard' %}" class="thumb" alt="Highlight {{ h.external_id }}" loading="lazy" style="margin-bottom:0;" />
+              {% endif %}
+
+              <div class="hl-media-badges">
+                {% if h.video_file %}<span class="hl-fmt-pill">16:9</span>{% endif %}
+                {% if h.vertical_file %}<span class="hl-fmt-pill vertical">9:16</span>{% endif %}
+              </div>
+            </div>
+
+            <div class="hl-card-body">
+              <div class="flex-between" style="margin-bottom:6px;">
+                <strong style="font-size:0.95rem;">{{ h.weapon|default:"Play de Destaque" }}</strong>
+                <span class="tag hl">#{{ h.external_id }}</span>
+              </div>
+
+              <div class="flex-gap" style="margin-bottom:8px; gap:6px;">
+                <span class="tag {{ h.result }}">{{ h.get_result_display }}</span>
+                <span class="tag dist-tag">{{ h.get_distance_display }}</span>
+              </div>
+
+              <p class="muted hl-notes">{{ h.notes }}</p>
+
+              <div class="hl-actions">
+                <a href="{% url 'gameplay:clip_detail' h.pk %}" class="btn sm">Abrir</a>
+
+                {% if h.video_file and h.vertical_file %}
+                  <button type="button" class="btn sm js-toggle-ratio" data-mode="16x9" title="Alternar player entre 16:9 e 9:16">
+                    📱 Preview 9:16
+                  </button>
+                {% endif %}
+
+                {% if h.video_file %}
+                  <a href="{% url 'gameplay:clip_media' h.pk 'video' %}?download=1" class="btn sm primary">⬇ 16:9</a>
+                {% endif %}
+
+                {% if h.vertical_file %}
+                  <a href="{% url 'gameplay:clip_media' h.pk 'vertical' %}?download=1" class="btn sm accent">⬇ 9:16</a>
+                {% elif h.video_file %}
+                  <form method="post" action="{% url 'gameplay:generate_vertical' h.pk %}" style="margin:0;"
+                        data-loading="🎬 Gerando Highlight 9:16..."
+                        data-loading-msg="Convertendo vídeo para 1080×1920 vertical via FFmpeg e salvando no MinIO.">
+                    {% csrf_token %}
+                    <input type="hidden" name="estilo" value="blur" />
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}#sessao-{{ grp.key }}" />
+                    <button type="submit" class="btn sm warn">🎬 Gerar 9:16</button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+        {% endfor %}
       </div>
     </div>
-  {% empty %}
-    <div class="card"><p class="muted">Nenhum Highlight marcado ainda.</p></div>
-  {% endfor %}
-</div>
+  </details>
+{% empty %}
+  <div class="card" style="text-align:center; padding:36px 20px;">
+    <h3 style="margin:0 0 6px;">Nenhum Highlight encontrado</h3>
+    <p class="muted" style="margin:0 0 14px;">
+      {% if has_filters %}
+        Tente ajustar ou limpar os filtros acima para ver os demais highlights.
+      {% else %}
+        Marque uma trocação como <strong>Highlight</strong> na revisão para ela aparecer aqui.
+      {% endif %}
+    </p>
+    {% if has_filters %}
+      <a href="{% url 'gameplay:highlights' %}" class="btn primary">Limpar filtros</a>
+    {% else %}
+      <a href="{% url 'gameplay:clip_list' %}" class="btn primary">Explorar Trocações</a>
+    {% endif %}
+  </div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    // Expandir / Recolher todas as sessões
+    const toggleAllBtn = document.getElementById('toggleAllSessionsBtn');
+    const groups = Array.from(document.querySelectorAll('.hl-session-group'));
+    if (toggleAllBtn && groups.length) {
+      function syncToggleLabel() {
+        const allClosed = groups.every((g) => !g.open);
+        toggleAllBtn.textContent = allClosed ? '▸ Expandir todas' : '▾ Recolher todas';
+      }
+      toggleAllBtn.addEventListener('click', () => {
+        const shouldOpen = groups.every((g) => !g.open);
+        groups.forEach((g) => { g.open = shouldOpen; });
+        syncToggleLabel();
+      });
+      groups.forEach((g) => g.addEventListener('toggle', syncToggleLabel));
+    }
+
+    // Alternar player entre 16:9 e 9:16 no card
+    document.querySelectorAll('.js-toggle-ratio').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.hl-card');
+        const video = card ? card.querySelector('.hl-video') : null;
+        if (!video) return;
+
+        const is16 = btn.dataset.mode === '16x9';
+        const nextSrc = is16 ? video.dataset.src9x16 : video.dataset.src16x9;
+        if (!nextSrc) return;
+
+        video.pause();
+        video.src = nextSrc;
+        video.classList.toggle('is-vertical', is16);
+        btn.dataset.mode = is16 ? '9x16' : '16x9';
+        btn.textContent = is16 ? '📺 Preview 16:9' : '📱 Preview 9:16';
+        video.load();
+      });
+    });
+
+    // Ao clicar em pílula de atalho, garante que a sessão alvo esteja aberta
+    document.querySelectorAll('.hl-pill').forEach((link) => {
+      link.addEventListener('click', () => {
+        const id = link.getAttribute('href').slice(1);
+        const target = document.getElementById(id);
+        if (target && target.tagName === 'DETAILS') target.open = true;
+      });
+    });
+  })();
+</script>
 {% endblock %}
