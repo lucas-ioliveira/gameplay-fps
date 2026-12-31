@@ -1,6 +1,6 @@
 # Ficha de Setup — Hardware, Controle & Jogos
 
-> Última auditoria: **26/12/2026** (com base nas capturas em `img_configs/`).
+> Última auditoria: **31/12/2026** (com base nas capturas em `img_configs/` e validação das Sessões 04–05).
 
 ---
 
@@ -42,7 +42,7 @@
 
 ### Controle & Deadzones
 - **Esquema de botões:** `Padrão` (com A/B/X/Y nos extras do G7 Pro) ✅
-- **Sensibilidade Horizontal / Vertical:** `1.40 / 1.40`
+- **Sensibilidade Horizontal / Vertical:** `1.85 / 1.85` ✅ *(ajustado em 31/12/2026 — evoluído de 1.40 → 1.60 → 1.85; validado na Sessão 05 sem overshoot)*
 - **Vibração do controle:** `Desligado` ✅
 - **Área Inativa (Deadzones In-Game):**
   - Analógico esquerdo mín / máx: `3 / 50` ✅ *(máx 50 acelera strafe/Rotational AA)*
@@ -55,7 +55,7 @@
 - **Curva de resposta de mira:** `Dinâmico` ✅
 - **Tempo de transição da sensibilidade da mira:** `Instantâneo` ✅
 - **Sensibilidade personalizada por zoom:** `Ligado`
-  - Zoom baixo (1x): `0.80` *(observar em VODs de CQB se há undershoot no slide)*
+  - Zoom baixo (1x): `0.85` *(ajustado em 30/12/2026 — era 0.80)*
   - Zoom 2x–3x / 4x–5x / 6x–7x: `0.90`
   - Zoom 8x–9x / Zoom alto: `1.00`
   - Postura tática: `1.00`
@@ -63,8 +63,8 @@
 ### Movimentação & Combate
 - **Assistência de corrida:** `Assistência de corrida tática` ✅
 - **Restauração da corrida:** `Ligado` | **Deslizar mantém a corrida:** `Ligado` ✅
-- **Comportamento ao deslizar/mergulhar:** `Híbrido`
-- **Transposição aérea automática:** `Desligado` ✅ *(ajustado em 26/12/2026)*
+- **Comportamento ao deslizar/mergulhar:** `Apenas deslizar` ✅ *(ajustado em 30/12/2026 — era Híbrido)*
+- **Transposição aérea automática:** `Desligado` ✅ | **Transposição terrestre:** `Desligado` ✅ | **Atraso assistência corrida:** `0` ✅
 - **Assistência de transposição:** `Desligado` ✅ | **Giro de canto:** `Desligado` ✅
 - **Placa de blindagem:** `Aplicar todas` ✅
 - **Comportamento do equipamento:** `Segurar` | **Postura tática:** `Ao alternar (Mira + Baixo)`
