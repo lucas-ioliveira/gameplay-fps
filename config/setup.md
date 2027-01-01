@@ -1,6 +1,6 @@
 # Ficha de Setup — Hardware, Controle & Jogos
 
-> Última auditoria: **31/12/2026** (com base nas capturas em `img_configs/` e validação das Sessões 04–05).
+> Última auditoria: **01/01/2027** (com base nas capturas em `img_configs/` e validação das Sessões 04–07).
 
 ---
 
@@ -42,7 +42,7 @@
 
 ### Controle & Deadzones
 - **Esquema de botões:** `Padrão` (com A/B/X/Y nos extras do G7 Pro) ✅
-- **Sensibilidade Horizontal / Vertical:** `1.85 / 1.85` ✅ *(ajustado em 31/12/2026 — evoluído de 1.40 → 1.60 → 1.85; validado na Sessão 05 sem overshoot)*
+- **Sensibilidade Horizontal / Vertical:** `1.70 / 1.70` ✅ *(ajustado em 01/01/2027 — evoluído de 1.40 → 1.60 → 1.85 → 1.70; meio-termo entre precisão e fluidez em validação na Sessão 07)*
 - **Vibração do controle:** `Desligado` ✅
 - **Área Inativa (Deadzones In-Game):**
   - Analógico esquerdo mín / máx: `3 / 50` ✅ *(máx 50 acelera strafe/Rotational AA)*
