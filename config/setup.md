@@ -1,6 +1,6 @@
 # Ficha de Setup — Hardware, Controle & Jogos
 
-> Última auditoria: **01/01/2027** (com base nas capturas em `img_configs/` e validação das Sessões 04–07).
+> Última auditoria: **02/01/2027** (com base nas capturas em `img_configs/` e validação das Sessões 04–08).
 
 ---
 
@@ -42,11 +42,11 @@
 
 ### Controle & Deadzones
 - **Esquema de botões:** `Padrão` (com A/B/X/Y nos extras do G7 Pro) ✅
-- **Sensibilidade Horizontal / Vertical:** `1.70 / 1.70` ✅ *(ajustado em 01/01/2027 — evoluído de 1.40 → 1.60 → 1.85 → 1.70; meio-termo entre precisão e fluidez em validação na Sessão 07)*
+- **Sensibilidade Horizontal / Vertical:** `1.65 / 1.65` ✅ *(ajustado em 02/01/2027 — refinado para 1.65 com ADS 0.85 + treino de Strafe/Rotational AA na Sessão 08)*
 - **Vibração do controle:** `Desligado` ✅
 - **Área Inativa (Deadzones In-Game):**
-  - Analógico esquerdo mín / máx: `3 / 50` ✅ *(máx 50 acelera strafe/Rotational AA)*
-  - Analógico direito mín / máx: `3 / 99` ✅
+  - Analógico esquerdo mín / máx: `0 / 50` ✅ *(ajustado em 02/01/2027 — ativa Rotational AA com micro-strafe instantâneo)*
+  - Analógico direito mín / máx: `2 / 99` ✅ *(ajustado em 02/01/2027 — limite mínimo sem drift para microajuste fino dentro da bolha de Aim Assist)*
   - Gatilho esquerdo / direito: `0 / 0` ✅
 
 ### Mira & Aim Assist
